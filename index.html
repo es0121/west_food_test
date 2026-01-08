@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>西餐/烘焙技藝競賽模擬測驗</title>
+    <style>
+        body { font-family: "PingFang TC", "Microsoft JhengHei", sans-serif; background-color: #f8f9fa; padding: 20px; color: #333; }
+        .container { max-width: 850px; margin: auto; background: white; padding: 40px; border-radius: 15px; box-shadow: 0 5px 25px rgba(0,0,0,0.1); }
+        h1 { text-align: center; color: #d35400; border-bottom: 4px solid #e67e22; padding-bottom: 15px; }
+        .status-bar { position: sticky; top: 0; background: #fff; padding: 10px; border-bottom: 2px solid #eee; z-index: 100; text-align: center; font-weight: bold; color: #e67e22; }
+        .question { margin-bottom: 35px; padding: 20px; border: 1px solid #eee; border-radius: 10px; transition: 0.3s; }
+        .question:hover { border-color: #e67e22; background-color: #fffaf5; }
+        .question-text { font-size: 1.2em; font-weight: 600; margin-bottom: 15px; }
+        .options label { display: block; margin: 12px 0; cursor: pointer; padding: 12px; border: 1px solid #f1f3f4; border-radius: 8px; transition: 0.2s; }
+        .options label:hover { background-color: #ffe0b2; }
+        input[type="radio"] { margin-right: 15px; transform: scale(1.3); }
+        .btn-submit { display: block; width: 100%; padding: 20px; background-color: #e67e22; color: white; border: none; border-radius: 10px; font-size: 1.4em; font-weight: bold; cursor: pointer; margin-top: 30px; }
+        .btn-submit:hover { background-color: #d35400; }
+        #result { margin-top: 40px; padding: 30px; display: none; border-radius: 12px; text-align: center; }
+        .pass { background-color: #d4edda; color: #155724; border: 2px solid #c3e6cb; }
+        .fail { background-color: #f8d7da; color: #721c24; border: 2px solid #f5c6cb; }
+        .wrong-ans { color: #c0392b; font-weight: bold; margin-top: 10px; display: none; padding: 10px; background: #ffdada; border-radius: 5px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>👨‍🍳 西餐/烘焙技藝競賽模擬</h1>
+    <div class="status-bar">總計 25 題，每題 4 分 / 及格分數：60 分</div>
+    
+    <div id="quiz-container"></div>
+    
+    <button class="btn-submit" onclick="checkAnswers()">提交試卷並查看分數</button>
+    
+    <div id="result"></div>
+    <button id="retry-btn" style="display:none; width: 100%; padding: 15px; margin-top: 10px; background: #7f8c8d; color: white; border: none; border-radius: 10px; cursor: pointer;" onclick="location.reload()">重新隨機抽題測驗</button>
+</div>
+
+<script>
+// 根據 PDF 提取的題庫資料 (部分示例，後續可自行補足至 248 題)
+const questionBank = [
+    { q: "歐美流行之比薩——義大利發麵餅屬於？", o: ["麵包項", "餅乾項", "中點項", "西點項"], a: "麵包項" },
+    { q: "下列何種產品不需經過油炸而成？", o: ["開口笑", "沙其瑪", "道納可", "鬆餅"], a: "鬆餅" },
+    { q: "最適合製作鮮奶油蛋糕及冰淇淋蛋糕是？", o: ["麵糊類蛋糕", "乳沫類蛋糕", "戚風類蛋糕", "磅蛋糕"], a: "戚風類蛋糕" },
+    { q: "那一種蛋糕之烤溫最低？", o: ["輕奶油", "海綿蛋糕", "水果蛋糕", "天使蛋糕"], a: "水果蛋糕" },
+    { q: "同種蛋糕那一種麵糊的著色最深？", o: ["低酸性", "中性", "鹼性", "強酸性"], a: "鹼性" },
+    { q: "那一種蛋糕麵糊理想比重最輕？", o: ["海綿類", "戚風類", "麵糊類", "天使類"], a: "天使類" },
+    { q: "下列何種為硬式麵包？", o: ["全麥麵包", "甜麵包", "可鬆麵包", "法國麵包"], a: "法國麵包" },
+    { q: "何種蛋糕在攪拌前，蛋先予加溫到 40~43℃？", o: ["輕奶油蛋糕", "重奶油蛋糕", "海綿蛋糕", "水果蛋糕"], a: "海綿蛋糕" },
+    { q: "下列蛋糕配方中何者宜使用高筋麵粉？", o: ["魔鬼蛋糕", "水果蛋糕", "果醬捲", "戚風蛋糕"], a: "水果蛋糕" },
+    { q: "下列何種產品一定要使用高筋麵粉？", o: ["海綿蛋糕", "比薩餅", "白土司麵包", "天使蛋糕"], a: "白土司麵包" },
+    { q: "蛋糕依麵糊性質和膨大方法的不同可分為？", o: ["二大類", "三大類", "四大類", "五大類"], a: "三大類" },
+    { q: "長崎蛋糕屬於？", o: ["麵糊類蛋糕", "乳沫類蛋糕", "戚風類蛋糕", "重奶油蛋糕"], a: "乳沫類蛋糕" },
+    { q: "蛋白成分除了水以外含量最多的是？", o: ["油脂", "葡萄糖", "灰分", "蛋白質"], a: "蛋白質" },
+    { q: "一般最適合於麵包製作的水是？", o: ["軟水", "蒸餾水", "鹼水", "中硬度水"], a: "中硬度水" },
+    { q: "無水奶油是來自於下列那種原料？", o: ["牛肉", "豬肉", "牛奶", "植物油"], a: "牛奶" },
+    { q: "製作全素麵包不可加入牛奶，可使用下列那項原料代替？", o: ["蛋黃", "蛋", "鮮奶油", "豆漿"], a: "豆漿" },
+    { q: "新鮮酵母貯存的最佳溫度為？", o: ["-10~0℃", "2~10℃", "11~20℃", "21~27℃"], a: "2~10℃" },
+    { q: "一般油炸用油發煙點應在？", o: ["150~160℃", "160~170℃", "170~180℃", "200℃以上"], a: "200℃以上" },
+    { q: "下列那一種糖的甜度最高？", o: ["果糖", "轉化糖漿", "砂糖", "葡萄糖"], a: "果糖" },
+    { q: "麵包可使用的防腐劑為？", o: ["丙酸鈣", "去水醋酸", "硼酸", "苯甲酸"], a: "丙酸鈣" },
+    { q: "雞蛋蛋白的脂肪含量為？", o: ["0%", "10%", "20%", "30%"], a: "0%" },
+    { q: "製作轉化糖漿時，以何種酸水解得到之品質最佳？", o: ["鹽酸", "硫酸", "磷酸", "酒石酸"], a: "酒石酸" },
+    { q: "新鮮雞蛋其pH值約為？", o: ["5.2", "6.5", "7.6", "9.0"], a: "7.6" },
+    { q: "全豆豆漿含有的成份中那項是錯的？", o: ["蛋白質", "油脂", "乳糖", "鈣"], a: "乳糖" },
+    { q: "冷凍食品之保存溫度為？", o: ["0℃", "4℃", "-5℃", "-18℃以下"], a: "-18℃以下" }
+];
+
+function shuffle(array) {
+    for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+    }
+    return array;
+}
+
+// 抽 25 題不重複
+const quizData = shuffle([...questionBank]).slice(0, 25);
+const container = document.getElementById('quiz-container');
+
+// 渲染題目
+quizData.forEach((item, index) => {
+    let shuffledOptions = shuffle([...item.o]);
+    let qDiv = document.createElement('div');
+    qDiv.className = 'question';
+    qDiv.innerHTML = `
+        <div class="question-text">${index + 1}. ${item.q}</div>
+        <div class="options">
+            ${shuffledOptions.map(opt => `
+                <label><input type="radio" name="q${index}" value="${opt}"> ${opt}</label>
+            `).join('')}
+        </div>
+        <div id="wrong-${index}" class="wrong-ans">❌ 答錯了！正確答案是：${item.a}</div>
+    `;
+    container.appendChild(qDiv);
+});
+
+function checkAnswers() {
+    let score = 0;
+    quizData.forEach((item, index) => {
+        const selected = document.querySelector(`input[name="q${index}"]:checked`);
+        const feedback = document.getElementById(`wrong-${index}`);
+        
+        if (selected && selected.value === item.a) {
+            score += 4;
+            feedback.style.display = 'none';
+        } else {
+            feedback.style.display = 'block';
+        }
+    });
+
+    const resultDiv = document.getElementById('result');
+    resultDiv.style.display = 'block';
+    resultDiv.className = score >= 60 ? 'pass' : 'fail';
+    resultDiv.innerHTML = `<h2>測驗結果：${score} 分</h2>
+                           <p>${score >= 60 ? "🎉 恭喜及格！你已經掌握了西餐烘焙基礎。" : "💔 不及格，建議重新練習錯誤題目。"}</p>`;
+    
+    document.getElementById('retry-btn').style.display = 'block';
+    window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+}
+</script>
+
+</body>
+</html>
